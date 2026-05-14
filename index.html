@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тренажер: Представление и верификация</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #1a1a1a;
+            color: #2d2d2d;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .slide-container {
+            width: 100%;
+            max-width: 1280px;
+            background: #f5f3f1;
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+            position: relative;
+        }
+
+        .header {
+            padding: 14px 24px;
+            background: #ffffff;
+            border-bottom: 1px solid #e8e6e4;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            color: #e63946;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -1px;
+        }
+
+        .logo span { color: #ff6b6b; }
+
+        .task-label {
+            background: #f0f8fa;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #1a5c6a;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+        }
+
+        .game-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2d2024;
+            margin-bottom: 4px;
+        }
+
+        .game-subtitle {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .progress-wrap {
+            width: 200px;
+        }
+
+        .progress-label {
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 4px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .progress-bar-bg {
+            height: 5px;
+            background: #e8e6e4;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #2a7a8b, #3d9aa8);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* === СТИКЕР-КАРТОЧКА === */
+        .sticky-card {
+            background: linear-gradient(135deg, #ffffff, #f9f7f5);
+            border: 2px solid #2a7a8b;
+            border-radius: 12px;
+            padding: 28px 32px;
+            cursor: grab;
+            font-size: 15px;
+            font-weight: 500;
+            text-align: center;
+            line-height: 1.5;
+            color: #2d2d2d;
+            user-select: none;
+            box-shadow: 
+                0 6px 20px rgba(42, 122, 139, 0.15),
+                0 2px 8px rgba(0,0,0,0.08);
+            max-width: 560px;
+            width: 100%;
+            margin: 0 auto;
+            min-height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .sticky-card:hover {
+            transform: translateY(-3px) rotate(-1deg);
+            box-shadow: 
+                0 10px 30px rgba(42, 122, 139, 0.2),
+                0 4px 12px rgba(0,0,0,0.1);
+            border-color: #3d9aa8;
+        }
+
+        .sticky-card:active { cursor: grabbing; }
+
+        .sticky-card::before {
+            content: '';
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 4px;
+            background: #2a7a8b;
+            border-radius: 2px;
+            opacity: 0.3;
+        }
+
+        .sticky-card.placed {
+            background: linear-gradient(135deg, #e8f5e9, #d4edda);
+            border-color: #52b788;
+            cursor: default;
+            font-size: 14px;
+            box-shadow: 0 3px 10px rgba(82, 183, 136, 0.2);
+        }
+
+        .sticky-card.placed-wrong {
+            background: linear-gradient(135deg, #fce4e4, #f8d7da);
+            border-color: #c94a4a;
+        }
+
+        @keyframes placeCard {
+            0% { transform: scale(1.05); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .sticky-card.placed { animation: placeCard 0.4s ease; }
+
+        .zones-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .zone {
+            background: #ffffff;
+            border: 3px solid #e8e6e4;
+            border-radius: 12px;
+            padding: 12px;
+            min-height: 240px;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .zone.drag-over {
+            border-color: #2a7a8b;
+            background: #f0f8fa;
+            box-shadow: 0 0 0 3px rgba(42, 122, 139, 0.15);
+            transform: scale(1.02);
+        }
+
+        .zone.correct {
+            border-color: #52b788;
+            background: #e8f5e9;
+        }
+
+        .zone.incorrect {
+            border-color: #c94a4a;
+            background: #fce4e4;
+        }
+
+        .zone-header {
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+
+        .zone-correct {
+            background: linear-gradient(135deg, #52b788, #489f7a);
+        }
+
+        .zone-incorrect {
+            background: linear-gradient(135deg, #c94a4a, #b33f3f);
+        }
+
+        .zone-content {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            align-items: stretch;
+        }
+
+        .zone-card {
+            background: #ffffff;
+            border: 1.5px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #2d2d2d;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+
+        .cards-pool {
+            background: #ffffff;
+            border: 2px solid #e8e6e4;
+            border-radius: 12px;
+            padding: 16px;
+            flex-shrink: 0;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .pool-header {
+            font-size: 13px;
+            font-weight: 600;
+            color: #2d2d2d;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .feedback-box {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 32px 40px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+            z-index: 1500;
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -50%) scale(0.95); }
+            to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .feedback-box.visible { display: block; }
+
+        .feedback-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 32px;
+        }
+
+        .feedback-box.success .feedback-icon {
+            background: #e8f5e9;
+            color: #52b788;
+        }
+
+        .feedback-box.error .feedback-icon {
+            background: #fce4e4;
+            color: #c94a4a;
+        }
+
+        .feedback-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .feedback-box.success .feedback-title { color: #52b788; }
+        .feedback-box.error .feedback-title { color: #c94a4a; }
+
+        .feedback-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #555;
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .btn-next {
+            font-family: 'Inter', sans-serif;
+            padding: 12px 40px;
+            font-size: 15px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #2a7a8b, #3d9aa8);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(42, 122, 139, 0.25);
+        }
+
+        .btn-next:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(42, 122, 139, 0.35);
+        }
+
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(26, 26, 26, 0.7);
+            z-index: 1400;
+        }
+
+        .overlay.visible { display: block; }
+
+        .intro-modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(26, 26, 26, 0.96);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            padding: 20px;
+        }
+
+        .intro-modal.hidden { display: none; }
+
+        .intro-content {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 700px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+            animation: modalFadeIn 0.4s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .intro-icon { font-size: 48px; margin-bottom: 16px; }
+
+        .intro-title {
+            font-size: 22px;
+            font-weight: 700;
+            color: #2d2024;
+            margin-bottom: 18px;
+        }
+
+        .intro-text {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #555;
+            text-align: left;
+            margin-bottom: 16px;
+        }
+
+        .intro-text strong { color: #2d2d2d; font-weight: 600; }
+
+        .intro-hint {
+            background: #f0f8fa;
+            border-left: 4px solid #2a7a8b;
+            padding: 14px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #1a5c6a;
+            text-align: left;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .btn-start {
+            font-family: 'Inter', sans-serif;
+            padding: 14px 48px;
+            font-size: 16px;
+            font-weight: 600;
+            background: linear-gradient(135deg, #2a7a8b, #3d9aa8);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(42, 122, 139, 0.25);
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(42, 122, 139, 0.35);
+        }
+
+        .completion-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(26, 26, 26, 0.98);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .completion-icon {
+            width: 88px; height: 88px;
+            background: #ffffff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 44px;
+            margin-bottom: 28px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .completion-screen h2 {
+            font-size: 30px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 16px;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .completion-screen p {
+            font-size: 16px;
+            color: #d0d0d0;
+            margin-bottom: 12px;
+            line-height: 1.6;
+            max-width: 560px;
+        }
+
+        .completion-hint {
+            background: #ffffff;
+            border-left: 4px solid #2a7a8b;
+            padding: 18px 28px;
+            border-radius: 10px;
+            margin-top: 32px;
+            font-size: 15px;
+            color: #2d2d2d;
+            text-align: left;
+            max-width: 540px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+
+        .completion-hint strong { color: #1a5c6a; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .shake { animation: shake 0.4s ease; }
+
+        @media (max-width: 768px) {
+            .zones-row { grid-template-columns: 1fr; }
+            .zone { min-height: 180px; }
+            .sticky-card { padding: 20px; font-size: 14px; min-height: 120px; }
+            .intro-content { padding: 24px; }
+            .feedback-box { padding: 24px 28px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="slide-container">
+        <div class="header">
+            <div class="logo">eO<span>s</span></div>
+            <div class="task-label">Представление и верификация</div>
+        </div>
+
+        <div class="main-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <div>
+                    <div class="game-title">Распредели ситуации</div>
+                    <div class="game-subtitle">Верно / Неверно согласно регламентам работы ООО ПКО «ЭОС»</div>
+                </div>
+                <div class="progress-wrap">
+                    <div class="progress-label">
+                        <span>Прогресс</span>
+                        <span id="progress-text">0 / 6</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar" id="progress-bar"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ЗОНЫ -->
+            <div class="zones-row">
+                <div class="zone zone-correct" data-zone="correct">
+                    <div class="zone-header">✓ ВЕРНО (Корректно)</div>
+                    <div class="zone-content" id="zone-correct"></div>
+                </div>
+                <div class="zone zone-incorrect" data-zone="incorrect">
+                    <div class="zone-header">✗ НЕВЕРНО (Нарушение)</div>
+                    <div class="zone-content" id="zone-incorrect"></div>
+                </div>
+            </div>
+
+            <!-- СТИКЕР-КАРТОЧКА -->
+            <div class="cards-pool">
+                <div class="pool-header">📋 Карточка <span id="card-number">1</span> из 6 (перетащите в соответствующую зону)</div>
+                <div id="sticky-card-area"></div>
+            </div>
+        </div>
+
+        <div class="intro-modal" id="introModal">
+            <div class="intro-content">
+                <div class="intro-icon">📋</div>
+                <h1 class="intro-title">Практическое задание: Представление</h1>
+                
+                <div class="intro-text">
+                    <p>Перед вами <strong>6 ситуаций</strong> из практики взаимодействия с клиентами.</p>
+                    <br>
+                    <p><strong>Задача:</strong> Проанализируйте каждую ситуацию и определите, соответствует ли она требованиям ФЗ-230 и внутренним регламентам компании.</p>
+                    <br>
+                    <p>Вы будете работать с карточками <strong>последовательно</strong>:</p>
+                    <ul style="margin-left: 20px; margin-top: 8px; line-height: 1.8;">
+                        <li>Перетащите стикер в <strong>зелёную зону</strong> (верно) или <strong>красную зону</strong> (неверно)</li>
+                        <li>Прочитайте обратную связь с пояснением</li>
+                        <li>Нажмите «Следующая карточка» для продолжения</li>
+                    </ul>
+                </div>
+
+                <div class="intro-hint">
+                    💡 Внимательно читайте каждую ситуацию! После размещения стикера вы получите развёрнутый комментарий.
+                </div>
+
+                <button class="btn-start" onclick="startGame()">Начать упражнение</button>
+            </div>
+        </div>
+
+        <div class="completion-screen" id="completion">
+            <div class="completion-icon">✓</div>
+            <h2>Отличная работа!</h2>
+            <p>Теперь вы лучше понимаете требования к представлению и верификации.</p>
+            
+            <div class="completion-hint">
+                <strong>➜ Следующий шаг:</strong> Нажмите кнопку <strong>«Далее»</strong> в плеере курса, чтобы продолжить изучение модуля «Представление и верификация».
+            </div>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    
+    <div class="feedback-box" id="feedbackBox">
+        <div class="feedback-icon" id="feedbackIcon"></div>
+        <div class="feedback-title" id="feedbackTitle"></div>
+        <div class="feedback-text" id="feedbackText"></div>
+        <button class="btn-next" onclick="nextCard()">Следующая карточка →</button>
+    </div>
+
+    <script>
+        let audioContext = null;
+        let currentCardIndex = 0;
+        let cardsPlaced = 0;
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSuccessSound() {
+            initAudio();
+            const now = audioContext.currentTime;
+            [523.25, 659.25, 783.99].forEach((freq, i) => {
+                const osc = audioContext.createOscillator();
+                const gain = audioContext.createGain();
+                osc.connect(gain);
+                gain.connect(audioContext.destination);
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.1, now + i * 0.08);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.08 + 0.2);
+                osc.start(now + i * 0.08);
+                osc.stop(now + i * 0.08 + 0.2);
+            });
+        }
+
+        function playErrorSound() {
+            initAudio();
+            const now = audioContext.currentTime;
+            const osc = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            osc.connect(gain);
+            gain.connect(audioContext.destination);
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.exponentialRampToValueAtTime(90, now + 0.15);
+            osc.type = 'triangle';
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        }
+
+        function startGame() {
+            document.getElementById('introModal').classList.add('hidden');
+            initAudio();
+            initGame();
+        }
+
+        const itemsData = [
+            { 
+                id: 1, 
+                text: "Звонок сбросился. Должник перезванивает. Сотрудник снова представился (ФИО, должность, название компании, уведомил о записи).", 
+                correct: true,
+                feedback: "Верно! При каждом взаимодействии (включая повторный контакт при сбросе) сотрудник обязан полностью представиться и уведомить о записи."
+            },
+            { 
+                id: 2, 
+                text: "Должник попросил перезвонить через 15 минут. При следующем звонке сотрудник не стал повторно называть ФИО и должность.", 
+                correct: false,
+                feedback: "Нарушение! Представление обязательно озвучивается при каждом контакте, даже если клиент сам попросил перезвонить через короткое время."
+            },
+            { 
+                id: 3, 
+                text: "Встреча в офисе. Сотрудник назвал ФИО, должность, уведомил о записи, верифицировал клиента, и перешел к обсуждению погашения задолженности", 
+                correct: false,
+                feedback: "Нарушение! При представлении сотрудник обязан назвать ВСЕ три элемента: ФИО, должность и полное наименование компании (ООО ПКО «ЭОС»)."
+            },
+            { 
+                id: 4, 
+                text: "Сотрудник назвал свои ФИО, должность, озвучил наименование компании, но уведомил о записи телефонных переговоров только после верификации клиента.", 
+                correct: false,
+                feedback: "Нарушение! Уведомление о записи должно быть озвучено в начале переговоров на этапе представления."
+            },
+            { 
+                id: 5, 
+                text: "Сотрудник начал разговор: «Приветствую, меня зовут Иван Алексеевич Петров, я специалист компании ООО ПКО «ЭОС», разговор записывается».", 
+                correct: false,
+                feedback: "Нарушение! Слово «Приветствую» носит неофициальный оттенок. Согласно регламентам компании, необходимо использовать такие варианты привествия как: «Здравствуйте», «Добрый день» или «Добрый вечер»."
+            },
+            { 
+                id: 6, 
+                text: "Звонок через корпоративный номер МегаФон. Сотрудник назвал ФИО, должность, название компании и перешел к верификации (не дублировал информацию о записи телефонных переговоров).", 
+                correct: true,
+                feedback: "Верно! При звонке через МегаФон сотрудник может не уведомлять о записи (автоинформер уже предупредил клиента)."
+            }
+        ];
+
+        const totalItems = itemsData.length;
+
+        function initGame() {
+            currentCardIndex = 0;
+            cardsPlaced = 0;
+            showCurrentCard();
+            
+            document.querySelectorAll('.zone').forEach(zone => {
+                zone.addEventListener('dragover', dragOver);
+                zone.addEventListener('dragleave', dragLeave);
+                zone.addEventListener('drop', drop);
+            });
+        }
+
+        function showCurrentCard() {
+            const area = document.getElementById('sticky-card-area');
+            area.innerHTML = '';
+            
+            if (currentCardIndex < totalItems) {
+                const item = itemsData[currentCardIndex];
+                const card = createStickyCard(item);
+                area.appendChild(card);
+                
+                document.getElementById('card-number').textContent = currentCardIndex + 1;
+            }
+        }
+
+        function createStickyCard(item) {
+            const card = document.createElement('div');
+            card.className = 'sticky-card';
+            card.draggable = true;
+            card.id = `item-${item.id}`;
+            card.textContent = item.text;
+            card.dataset.correct = item.correct;
+            card.dataset.feedback = item.feedback;
+            card.addEventListener('dragstart', dragStart);
+            return card;
+        }
+
+        function dragStart(e) {
+            e.dataTransfer.setData('text/plain', e.target.id);
+            e.dataTransfer.setData('correct', e.target.dataset.correct);
+            e.dataTransfer.setData('feedback', e.target.dataset.feedback);
+            setTimeout(() => e.target.style.opacity = '0.5', 0);
+        }
+
+        function dragOver(e) {
+            e.preventDefault();
+            const zone = e.target.closest('.zone');
+            if (zone) zone.classList.add('drag-over');
+        }
+
+        function dragLeave(e) {
+            const zone = e.target.closest('.zone');
+            if (zone) zone.classList.remove('drag-over');
+        }
+
+        function drop(e) {
+            e.preventDefault();
+            const zone = e.target.closest('.zone');
+            if (!zone) return;
+            zone.classList.remove('drag-over');
+
+            const itemId = e.dataTransfer.getData('text/plain');
+            const isCorrect = e.dataTransfer.getData('correct') === 'true';
+            const feedback = e.dataTransfer.getData('feedback');
+            const card = document.getElementById(itemId);
+            
+            if (!card) return;
+            card.style.opacity = '1';
+
+            const zoneType = zone.dataset.zone;
+            const isCorrectZone = (zoneType === 'correct' && isCorrect) || (zoneType === 'incorrect' && !isCorrect);
+
+            if (isCorrectZone) {
+                handleSuccess(card, zone, feedback);
+            } else {
+                handleError(card, feedback);
+            }
+        }
+
+        function handleSuccess(card, zone, feedback) {
+            card.classList.add('placed');
+            card.draggable = false;
+            zone.querySelector('.zone-content').appendChild(card);
+            zone.classList.add('correct');
+            
+            playSuccessSound();
+            showFeedbackModal(true, feedback);
+        }
+
+        function handleError(card, feedback) {
+            playErrorSound();
+            card.classList.add('shake');
+            setTimeout(() => card.classList.remove('shake'), 400);
+            showFeedbackModal(false, feedback);
+        }
+
+        function showFeedbackModal(isCorrect, feedback) {
+            const feedbackBox = document.getElementById('feedbackBox');
+            const feedbackIcon = document.getElementById('feedbackIcon');
+            const feedbackTitle = document.getElementById('feedbackTitle');
+            const feedbackText = document.getElementById('feedbackText');
+            const overlay = document.getElementById('overlay');
+
+            feedbackBox.className = 'feedback-box visible ' + (isCorrect ? 'success' : 'error');
+            feedbackIcon.textContent = isCorrect ? '✓' : '✕';
+            feedbackTitle.textContent = isCorrect ? 'Верно!' : 'Неверно!';
+            feedbackText.textContent = feedback;
+            
+            overlay.classList.add('visible');
+            feedbackBox.classList.add('visible');
+        }
+
+        function nextCard() {
+            const overlay = document.getElementById('overlay');
+            const feedbackBox = document.getElementById('feedbackBox');
+            
+            overlay.classList.remove('visible');
+            feedbackBox.classList.remove('visible');
+            
+            cardsPlaced++;
+            currentCardIndex++;
+            
+            updateProgress();
+            
+            if (currentCardIndex < totalItems) {
+                showCurrentCard();
+            } else {
+                setTimeout(() => {
+                    document.getElementById('completion').style.display = 'flex';
+                    playSuccessSound();
+                }, 300);
+            }
+        }
+
+        function updateProgress() {
+            const pct = (cardsPlaced / totalItems) * 100;
+            document.getElementById('progress-bar').style.width = pct + '%';
+            document.getElementById('progress-text').textContent = `${cardsPlaced} / ${totalItems}`;
+        }
+    </script>
+</body>
+</html>
