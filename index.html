@@ -10,7 +10,7 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-    font-family: 'Montserrat', sans-serif;
+            font-family: 'Montserrat', sans-serif;
             background: #1a1a1a;
             color: #2d2d2d;
             min-height: 100vh;
@@ -161,11 +161,26 @@
         }
 
         .sticky-card.placed {
-            background: linear-gradient(135deg, #e8f5e9, #d4edda);
-            border-color: #52b788;
+            background: #ffffff;
             cursor: default;
             font-size: 14px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+        }
+
+        /* Карточки в зоне "ВЕРНО" - с зелёной границей */
+        .zone-correct .sticky-card.placed {
+            background: #ffffff;
+            border: 3px solid #52b788;
+            border-left-width: 8px;
             box-shadow: 0 3px 10px rgba(82, 183, 136, 0.2);
+        }
+
+        /* Карточки в зоне "НЕВЕРНО" - с красной границей */
+        .zone-incorrect .sticky-card.placed {
+            background: #ffffff;
+            border: 3px solid #c94a4a;
+            border-left-width: 8px;
+            box-shadow: 0 3px 10px rgba(201, 74, 74, 0.2);
         }
 
         .sticky-card.placed-wrong {
@@ -686,7 +701,7 @@
                 id: 5, 
                 text: "Сотрудник начал разговор: «Приветствую, меня зовут Иван Алексеевич Петров, я специалист компании ООО ПКО «ЭОС», разговор записывается».", 
                 correct: false,
-                feedback: "Слово «Приветствую» носит неофициальный оттенок. Согласно регламентам компании, необходимо использовать такие варианты привествия как: «Здравствуйте», «Добрый день» или «Добрый вечер»."
+                feedback: "Слово «Приветствую» носит неофициальный оттенок. Согласно регламентам компании, необходимо использовать такие варианты приветствия как: «Здравствуйте», «Добрый день» или «Добрый вечер»."
             },
             { 
                 id: 6, 
@@ -781,7 +796,6 @@
             card.classList.add('placed');
             card.draggable = false;
             zone.querySelector('.zone-content').appendChild(card);
-            zone.classList.add('correct');
             
             playSuccessSound();
             showFeedbackModal(true, feedback);
